@@ -9,7 +9,7 @@ Six folders, one concept each. The two WordPress plugins are complete and runnab
 | [`typescript-type-driven-design/`](typescript-type-driven-design/) | Zod schemas as a single source of truth across DB, API, UI, and an LLM contract; discriminated-union constraint modeling; a small generic concurrency utility. | [recipe-generator](https://github.com/gabidombrowski/recipe-generator) |
 | [`api-and-streaming/`](api-and-streaming/) | tRPC middleware with privacy-conscious error logging; an app-wide mutation error boundary; an SSE parser written as a pure function so its edge case is a unit test. | [recipe-generator](https://github.com/gabidombrowski/recipe-generator) |
 | [`ai-in-the-workflow/`](ai-in-the-workflow/) | A model-facing tool schema treated as a versioned contract — snapshot-tested Zod→JSON Schema — from an app with a weekly LLM eval suite in CI. | [recipe-generator](https://github.com/gabidombrowski/recipe-generator) |
-| [`accessible-react-ui/`](accessible-react-ui/) | Accessibility with a focus management, keyboard behavior, ARIA wiring, and an app-wide live-region channel, from two shipped apps. | [digitallotusdev.com](https://digitallotusdev.com) (live) + recipe-generator |
+| [`accessible-react-ui/`](accessible-react-ui/) | Accessibility with focus management, keyboard behavior, ARIA wiring, and an app-wide live-region channel, from two shipped apps. | [digitallotusdev.com](https://digitallotusdev.com) (live) + recipe-generator |
 
 ## Running the plugins
 

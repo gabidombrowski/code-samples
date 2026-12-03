@@ -29,7 +29,7 @@ final class Shortcode {
 		$atts = shortcode_atts( array( 'direction' => Direction::Upcoming->value ), $atts, self::TAG );
 
 		// Read-only view parameters: they select what to display and change
-		// no state, so they are whitelisted rather than nonce-checked.
+		// no state, so they are allowlisted rather than nonce-checked.
 		// Direction is validated by enum construction; page is cast to int.
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$requested = isset( $_GET['direction'] )

@@ -15,7 +15,7 @@ enum Direction: string {
 	case Past     = 'past';
 
 	/**
-	 * Whitelist untrusted input (a query arg, a shortcode attribute).
+	 * Allowlist untrusted input (a query arg, a shortcode attribute).
 	 *
 	 * @param string|null $input   Raw request value.
 	 * @param Direction   $default Returned when the input is not a direction.
