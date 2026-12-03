@@ -10,7 +10,7 @@ This block solves it at the interaction layer: when **Deliver referrer via POST*
 
 I originally built this pattern as an ACF block inside a client's block-theme child theme; this repo is a from-scratch reimplementation as a native block with `block.json`, TypeScript, a dynamic PHP render, and unit tests.
 
-**Reviewing this as a code sample?** Start with the `ABOUT THIS SAMPLE` comment at the top of [`referrer-post-button.php`](referrer-post-button.php). It walks a click through every file, and `CALLOUT:` comments throughout the code mark the decisions worth a look.
+**Reviewing this as a code sample?** Start with the `ABOUT THIS SAMPLE` comment at the top of [`referrer-post-button.php`](referrer-post-button.php). It walks through every file, and `CALLOUT:` comments throughout the code mark the decisions worth a look.
 
 ## Restricting destinations
 
