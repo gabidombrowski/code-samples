@@ -13,7 +13,10 @@ final class Shortcode {
 
 	public const TAG = 'event_listings';
 
-	public function __construct( private readonly EventRepository $repository ) {}
+	public function __construct(
+		private readonly EventRepository $repository,
+		private readonly PageCache $page_cache,
+	) {}
 
 	public function register(): void {
 		add_shortcode( self::TAG, array( $this, 'render' ) );
@@ -37,6 +40,13 @@ final class Shortcode {
 
 		$direction = Direction::from_input( $requested, Direction::from_input( $atts['direction'] ) );
 		$listing   = $this->repository->find( $direction, max( 1, $page ) );
+
+		// Record where the listing renders, so invalidation can purge this
+		// page's URL from any full-page cache in front of PHP.
+		$host_id = get_the_ID();
+		if ( is_int( $host_id ) ) {
+			$this->page_cache->remember( $host_id );
+		}
 
 		$html = '<div class="cel-events cel-events--' . esc_attr( $direction->value ) . '">';
 

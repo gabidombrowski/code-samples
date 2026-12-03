@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Cached Event Listings
  * Description:       An events post type with a cached upcoming/past listing — object caching with generation-based invalidation, built for high-traffic sites.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Gabi Dombrowski
@@ -47,16 +47,23 @@ add_action(
 	'init',
 	static function (): void {
 		$repository = new EventRepository();
-		( new Shortcode( $repository ) )->register();
+		$page_cache = new PageCache();
+		( new Shortcode( $repository, $page_cache ) )->register();
 
 		// Any status change or deletion of an event bumps the cache
-		// generation; see EventRepository::invalidate() for why no
-		// individual keys need deleting.
+		// generation (see EventRepository::invalidate() for why no
+		// individual keys need deleting) and purges the page cache
+		// for the pages that render the listing.
+		$invalidate = static function () use ( $repository, $page_cache ): void {
+			$repository->invalidate();
+			$page_cache->purge();
+		};
+
 		add_action(
 			'transition_post_status',
-			static function ( string $new_status, string $old_status, \WP_Post $post ) use ( $repository ): void {
+			static function ( string $new_status, string $old_status, \WP_Post $post ) use ( $invalidate ): void {
 				if ( EventPostType::POST_TYPE === $post->post_type && $new_status !== $old_status ) {
-					$repository->invalidate();
+					$invalidate();
 				}
 			},
 			10,
@@ -64,23 +71,28 @@ add_action(
 		);
 		add_action(
 			'deleted_post',
-			static function ( int $post_id, \WP_Post $post ) use ( $repository ): void {
+			static function ( int $post_id, \WP_Post $post ) use ( $invalidate ): void {
 				if ( EventPostType::POST_TYPE === $post->post_type ) {
-					$repository->invalidate();
+					$invalidate();
 				}
 			},
 			10,
 			2
 		);
-		add_action(
-			'updated_postmeta',
-			static function ( int $meta_id, int $post_id, string $meta_key ) use ( $repository ): void {
-				if ( EventPostType::DATE_META_KEY === $meta_key ) {
-					$repository->invalidate();
-				}
-			},
-			10,
-			3
-		);
+
+		// All three meta lifecycle hooks, not just updates: an event getting
+		// its date for the first time fires added_post_meta, and losing it
+		// fires deleted_post_meta — neither fires updated_post_meta, and
+		// missing them would leave the listing stale until the TTL expires.
+		// Their signatures align on ($meta_ids, $post_id, $meta_key), except
+		// that deleted_post_meta passes an array of meta IDs first.
+		$on_date_meta = static function ( $meta_ids, int $post_id, string $meta_key ) use ( $invalidate ): void {
+			if ( EventPostType::DATE_META_KEY === $meta_key ) {
+				$invalidate();
+			}
+		};
+		add_action( 'added_post_meta', $on_date_meta, 10, 3 );
+		add_action( 'updated_post_meta', $on_date_meta, 10, 3 );
+		add_action( 'deleted_post_meta', $on_date_meta, 10, 3 );
 	}
 );

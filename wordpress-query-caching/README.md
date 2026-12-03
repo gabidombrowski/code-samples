@@ -10,12 +10,16 @@ I first built this pattern inside a client's theme; this repo is a from-scratch 
 
 ## How the caching works
 
+**It assumes a persistent object cache (Redis, Memcached) to be worth anything across requests — but it degrades correctly without one.** On a bare install, `wp_cache_*` is a per-request array: every result is still correct, the listing query just runs once per request instead of once per TTL. Persistence is where the plugin earns its keep on a high-traffic site; it is not a correctness dependency.
+
 It uses WordPress core's `last_changed` idiom — invalidation by generation, not by deletion:
 
 - **Cache keys embed a generation value.** Any write to an event (status change, deletion, date edit) bumps one generation entry. Every listing key includes it, so a single write invalidates every direction/page/per-page combination at once. Superseded entries age out via TTL. Deleting individual keys can't do this reliably — the object cache API has no wildcard delete, and a listing has unbounded key combinations.
 - **Keys embed the site-local date**, so day rollover self-invalidates: at midnight, yesterday's "upcoming" list becomes unreachable rather than wrong.
 - **IDs are cached, not post objects.** Core already caches posts individually; the repository re-hydrates via `_prime_post_caches()` + `get_post()`, so listings never serve a stale copy of an edited post and cache memory isn't spent duplicating rows.
 - **The "View past events" link is driven by a probe** — a one-row, IDs-only, `no_found_rows` query, cached the same way.
+- **Invalidation fires on the full meta lifecycle** — `added_post_meta`, `updated_post_meta`, *and* `deleted_post_meta`. An event getting its date for the first time, or losing it, never fires the update hook; listening to updates alone leaves the listing stale until the TTL expires.
+- **The page cache is purged too.** On hosts with a full-page cache in front of PHP (WP Engine, a CDN), clearing the object cache isn't enough — the old HTML can keep being served until the page cache's own TTL. The shortcode records which pages it renders on, and every invalidation purges exactly those URLs: WP Engine's purge is called directly when present, and the `cel_purge_listing_pages` action lets any other host or CDN integration do the same.
 
 ## Architecture
 
@@ -26,6 +30,7 @@ src/
   QuerySpec.php             Pure WP_Query args builder (the query's correctness).
   CacheKey.php              Pure key composition (the cache's correctness).
   EventRepository.php       Runs queries, owns the caching strategy.
+  PageCache.php             Purges the full-page cache for listing pages.
   EventPostType.php         CPT + date meta with a wp_checkdate sanitizer.
   ListingPage.php           Readonly result DTO.
   Shortcode.php             [event_listings] renderer; every value escaped.
@@ -59,4 +64,4 @@ No build step is required to run the plugin — a plain copy of the folder works
 
 - WordPress 6.5+
 - PHP 8.1+
-- A persistent object cache (Redis, Memcached) to get real benefit; without one, `wp_cache_*` still works per-request.
+- A persistent object cache (Redis, Memcached) to get real benefit; without one, `wp_cache_*` still works per-request (see "How the caching works").
